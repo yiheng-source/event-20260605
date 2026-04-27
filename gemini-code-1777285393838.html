@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>活動資訊查詢系統</title>
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+        }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: var(--bg-color); margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .container { background: var(--card-bg); width: 90%; max-width: 400px; padding: 2rem; border-radius: 1rem; box-shadow: 0 10px 25px rgba(0,0,0,0.1); text-align: center; }
+        h2 { color: #1e293b; margin-bottom: 0.5rem; }
+        p { color: #64748b; font-size: 0.9rem; margin-bottom: 1.5rem; }
+        .input-group { margin-bottom: 1rem; }
+        input { width: 100%; padding: 12px; border: 2px solid #e2e8f0; border-radius: 0.5rem; font-size: 1rem; box-sizing: border-box; outline: none; transition: border-color 0.2s; }
+        input:focus { border-color: var(--primary-color); }
+        button { width: 100%; background: var(--primary-color); color: white; border: none; padding: 12px; border-radius: 0.5rem; font-size: 1rem; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+        button:hover { background: #1d4ed8; }
+        #result { margin-top: 1.5rem; text-align: left; border-top: 1px solid #e2e8f0; padding-top: 1.5rem; display: none; }
+        .result-item { margin-bottom: 0.8rem; display: flex; justify-content: space-between; }
+        .label { color: #64748b; font-weight: 500; }
+        .value { color: #1e293b; font-weight: 600; }
+        .error { color: #ef4444; font-size: 0.9rem; margin-top: 1rem; display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>活動資訊查詢</h2>
+    <p>請輸入您的員工編號獲取資訊</p>
+    
+    <div class="input-group">
+        <input type="text" id="idInput" placeholder="請輸入員編 (如: A001)" autofocus>
+    </div>
+    <button onclick="searchData()">立即查詢</button>
+    
+    <div id="errorMsg" class="error">查無此員編，請重新輸入。</div>
+
+    <div id="result">
+        <div class="result-item"><span class="label">姓名</span><span class="value" id="resName"></span></div>
+        <div class="result-item"><span class="label">員工編號</span><span class="value" id="resID"></span></div>
+        <div class="result-item"><span class="label">組別</span><span class="value" id="resGroup"></span></div>
+        <div class="result-item"><span class="label">房號</span><span class="value" id="resRoom"></span></div>
+        <div class="result-item"><span class="label">晚宴桌號</span><span class="value" id="resTable"></span></div>
+    </div>
+</div>
+
+<script>
+    async function searchData() {
+        const inputID = document.getElementById('idInput').value.trim();
+        const resultDiv = document.getElementById('result');
+        const errorDiv = document.getElementById('errorMsg');
+        
+        if(!inputID) { alert('請輸入員工編號'); return; }
+
+        // 重置顯示狀態
+        resultDiv.style.display = 'none';
+        errorDiv.style.display = 'none';
+
+        // --- 重要：請在此處替換為您的 Google Sheet 發布 CSV 連結 ---
+        const url = '您的Google試算表發布連結&output=csv';
+
+        try {
+            const response = await fetch(url);
+            const text = await response.text();
+            // 解析 CSV (處理換行與逗點)
+            const rows = text.split(/\r?\n/).map(row => row.split(','));
+            
+            // 尋找匹配的員編 (假設 員編 在第二欄，即 rows[x][1])
+            // 注意：JavaScript 索引從 0 開始，所以 第一欄姓名[0], 第二欄員編[1]
+            const user = rows.find(row => row[1] && row[1].trim() === inputID);
+
+            if(user) {
+                document.getElementById('resName').innerText = user[0];
+                document.getElementById('resID').innerText = user[1];
+                document.getElementById('resGroup').innerText = user[2];
+                document.getElementById('resRoom').innerText = user[3];
+                document.getElementById('resTable').innerText = user[4];
+                resultDiv.style.display = 'block';
+            } else {
+                errorDiv.style.display = 'block';
+            }
+        } catch (e) {
+            alert('系統忙碌中，請檢查網路連線或試算表發布設定。');
+        }
+    }
+</script>
+
+</body>
+</html>
